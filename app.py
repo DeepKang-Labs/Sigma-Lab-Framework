@@ -168,6 +168,8 @@ def info_text():
 # ───────────────────────────────────────────────────────────────
 with gr.Blocks(title="SIGMA Local Assistant", analytics_enabled=False) as demo:
     gr.Markdown("## Sigma-LLM — Assistant local")
+    if os.getenv("SIGMA_LLM_BACKEND") == "llama.cpp" and os.getenv("SIGMA_BIND_HOST", "127.0.0.1") in ("127.0.0.1", "localhost"):
+        gr.Markdown("**[Ouvrir SIGMA Live](http://127.0.0.1:18762)** — interface vocale locale optionnelle (lancer séparément avec `scripts/launch_sigma_live.ps1`, sans dupliquer Qwen).")
 
     with gr.Row():
         model_dd = gr.Dropdown(
