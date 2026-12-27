@@ -1,5 +1,6 @@
 """Offline regression: no model, microphone, private corpus, credentials or network."""
 import importlib.util
+import sys
 import json
 from pathlib import Path
 import tempfile
@@ -8,6 +9,8 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import urllib.request
 import urllib.error
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 
 spec = importlib.util.spec_from_file_location('sigma_live', Path(__file__).resolve().parents[1] / 'scripts' / 'run_sigma_live.py')
 live = importlib.util.module_from_spec(spec)
@@ -66,13 +69,19 @@ class LiveTests(unittest.TestCase):
             threading.Thread(target=gateway.serve_forever,daemon=True).start()
             gateway.services.memory.add({'name':'test.md','text':'La cohérence structurelle est une hypothèse.'})
             try:
-                def chat(use_memory,origin=None):
+                def chat(use_memory,origin=None, use_corpus=False, use_archive=False):
                     headers={'Content-Type':'application/json'}
                     if origin: headers['Origin']=origin
                     req=urllib.request.Request('http://127.0.0.1:'+str(gateway.server_port)+'/api/chat',
-                        data=json.dumps({'question':'Explique la cohérence structurelle.','use_memory':use_memory,'mode':'live'}).encode(),headers=headers)
+                        data=json.dumps({'question':'Explique la cohérence structurelle.','use_memory':use_memory,'mode':'live','use_corpus':use_corpus,'use_archive':use_archive}).encode(),headers=headers)
                     with urllib.request.urlopen(req,timeout=10) as response:
                         return [json.loads(line) for line in response]
+                from sigma_document_memory import build_plan,parse_source
+                research=root/'research';research.mkdir()
+                archive=root/'archive';archive.mkdir()
+                (research/'science.md').write_text('cohérence structurelle et expérience', encoding='utf-8')
+                (archive/'personnel.txt').write_text('cohérence structurelle et histoire personnelle', encoding='utf-8')
+                gateway.services.corpus.apply(build_plan([parse_source(f'research:science={research}'),parse_source(f'archive:personnel={archive}')]))
                 events=chat(False)
                 self.assertEqual(events,[{'delta':'Texte partiel,'},{'done':True,'finish_reason':'length'}])
                 self.assertNotIn('[D1]',upstream.payload['messages'][-1]['content'])
@@ -80,6 +89,12 @@ class LiveTests(unittest.TestCase):
                 self.assertEqual(events[0]['sources'][0]['name'],'test.md')
                 self.assertEqual(events[-1]['finish_reason'],'length')
                 self.assertIn('[D1]',upstream.payload['messages'][-1]['content'])
+                corpus_events=chat(False,use_corpus=True)
+                self.assertEqual({r['scope'] for r in corpus_events[0]['sources']},{'research'})
+                archive_events=chat(False,use_corpus=True,use_archive=True)
+                self.assertEqual({r['scope'] for r in archive_events[0]['sources']},{'research','archive'})
+                # An archive flag alone never enables corpus lookup.
+                self.assertEqual(chat(False,use_archive=True)[0],{'delta':'Texte partiel,'})
                 with self.assertRaises(urllib.error.HTTPError) as error: chat(False,'https://example.com')
                 self.assertEqual(error.exception.code,403)
             finally:
