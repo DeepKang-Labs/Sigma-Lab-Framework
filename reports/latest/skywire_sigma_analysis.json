@@ -1,5 +1,5 @@
 {
-  "date_utc": "2026-12-31",
+  "date_utc": "2027-01-01",
   "engine": "sigma-v1",
   "inputs": {
     "source": "unknown",
@@ -15,5 +15,5 @@
       "coin_hours": null
     }
   },
-  "generated_utc": "2026-12-31T11:07:05.003282Z"
+  "generated_utc": "2027-01-01T11:14:13.145427Z"
 }
