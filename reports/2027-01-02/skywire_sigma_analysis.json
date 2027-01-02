@@ -1,0 +1,19 @@
+{
+  "date_utc": "2027-01-02",
+  "engine": "sigma-v1",
+  "inputs": {
+    "source": "unknown",
+    "payloads": 9
+  },
+  "features": {
+    "success_ratio_pct": 33.33,
+    "latency_avg_ms": null,
+    "supply": {
+      "height": null,
+      "current": null,
+      "total": null,
+      "coin_hours": null
+    }
+  },
+  "generated_utc": "2027-01-02T10:29:42.963848Z"
+}
